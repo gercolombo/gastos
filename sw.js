@@ -1,5 +1,5 @@
 // Service worker de Gastos: funciona sin conexión y se actualiza solo cuando hay red.
-var V = 'gastos-v1';
+var V = 'gastos-v2';
 var FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
