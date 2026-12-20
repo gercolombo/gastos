@@ -372,7 +372,7 @@ function openRow(k){
   if(mt&&mt[0].ref===k){openSheet(mt[0].id);return}
   if(mt){openSheet(mt[0].id);return}
   F={id:null,tipo:'gasto',monto:fmtIn(rowAmt(r)),mon:rowMon(r),cat:null,medio:'visa',fecha:r.fecha,nota:'',ref:k};
-  drawSheet();$('#ov').classList.add('show');$('#sheet').classList.add('show');
+  drawSheet();$('#ov').classList.add('show');$('#sheet').classList.add('show');pushSheet();
 }
 
 /* ---------- hoja de carga ---------- */
@@ -381,11 +381,17 @@ function openSheet(id){
   if(id){var t=S.tx.filter(function(x){return x.id===id})[0];if(!t)return;
     F={id:t.id,tipo:t.tipo,monto:fmtIn(t.monto),mon:t.mon,cat:t.cat,medio:t.medio||'visa',fecha:t.fecha,nota:t.nota||''}}
   else F={id:null,tipo:'gasto',monto:'',mon:'ARS',cat:null,medio:S.lastMedio||'visa',fecha:today(),nota:''};
-  drawSheet();$('#ov').classList.add('show');$('#sheet').classList.add('show');
+  drawSheet();$('#ov').classList.add('show');$('#sheet').classList.add('show');pushSheet();
   if(!id)setTimeout(function(){var e=$('#fMonto');if(e)e.focus()},50);
 }
 function fmtIn(n){return String(n).replace('.',',')}
-function closeSheet(){$('#ov').classList.remove('show');$('#sheet').classList.remove('show');F=null}
+var sheetPushed=false;
+function pushSheet(){history.pushState({sheet:1},'');sheetPushed=true}
+function pushTab(){history.pushState({t:V.tab},'')}
+function closeSheet(fromPop){
+  $('#ov').classList.remove('show');$('#sheet').classList.remove('show');F=null;
+  if(sheetPushed){sheetPushed=false;if(fromPop!==true)history.back()}
+}
 function sync(){if(!F||!$('#fMonto'))return;F.monto=$('#fMonto').value;F.nota=$('#fNota').value;if($('#fFecha').value)F.fecha=$('#fFecha').value}
 function drawSheet(){
   var g=F.tipo==='gasto',i=F.tipo==='ingreso',h='';
@@ -470,13 +476,13 @@ document.addEventListener('click',function(e){
   var el=e.target.closest('[data-a]');if(!el)return;
   var a=el.dataset.a,v=el.dataset.v;
   switch(a){
-    case 'tab':V.tab=el.dataset.t;if(V.tab!=='mov'){}render();$('#main').scrollTop=0;break;
+    case 'tab':if(V.tab!==el.dataset.t){V.tab=el.dataset.t;pushTab()}render();$('#main').scrollTop=0;break;
     case 'new':openSheet();break;
     case 'close':closeSheet();break;
     case 'prev':shift(-1);render();break;
     case 'next':shift(1);render();break;
     case 'mode':V.mode=v;render();break;
-    case 'vercat':V.fcat=el.dataset.c;V.fper=true;V.ftipo='gasto';V.q='';V.tab='mov';render();$('#main').scrollTop=0;break;
+    case 'vercat':V.fcat=el.dataset.c;V.fper=true;V.ftipo='gasto';V.q='';if(V.tab!=='mov'){V.tab='mov';pushTab()}render();$('#main').scrollTop=0;break;
     case 'clearf':V.fcat=null;V.fper=false;render();break;
     case 'ftipo':V.ftipo=v;render();break;
     case 'edit':openSheet(el.dataset.id);break;
@@ -511,7 +517,12 @@ document.addEventListener('change',function(e){
   if(e.target.id==='pdf'&&e.target.files[0]){loadStatement(e.target.files[0]);e.target.value=''}
   if(e.target.id==='file'&&e.target.files[0]){importFile(e.target.files[0]);e.target.value=''}
 });
-$('#ov').addEventListener('click',closeSheet);
+$('#ov').addEventListener('click',function(){closeSheet()});
+history.replaceState({t:V.tab},'');
+window.addEventListener('popstate',function(e){
+  if($('#sheet').classList.contains('show')){closeSheet(true);return}
+  var st=e.state;if(st&&st.t&&st.t!==V.tab){V.tab=st.t;render();$('#main').scrollTop=0}
+});
 
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
