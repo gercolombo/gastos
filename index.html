@@ -54,12 +54,12 @@ input[type=text],input[type=date],input[type=search]{width:100%;padding:11px 12p
 /* sheet */
 #infoBtn{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 10px);width:34px;height:34px;border-radius:50%;background:#fff;color:var(--pd);font:italic 700 20px Georgia,serif;display:none;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 #infoBtn.show{display:flex}
-#info,#cats{position:fixed;left:50%;transform:translateX(-50%);top:0;bottom:0;width:100%;max-width:560px;background:var(--bg);display:none;flex-direction:column;z-index:22}
-#info.show,#cats.show{display:flex}
-#info .ih,#cats .ih{background:var(--p);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;border-radius:0 0 24px 24px;display:flex;align-items:center;gap:12px;flex:none}
-#info .ih h2,#cats .ih h2{margin:0;font-size:20px;font-weight:600}
-#info .ih button,#cats .ih button{font-size:24px;color:#fff;padding:0 6px}
-#info .ib,#cats .ib{flex:1;overflow-y:auto;padding:14px 16px 40px;font-size:14.5px;line-height:1.45}
+#info,#cats,#pdfv{position:fixed;left:50%;transform:translateX(-50%);top:0;bottom:0;width:100%;max-width:560px;background:var(--bg);display:none;flex-direction:column;z-index:22}
+#info.show,#cats.show,#pdfv.show{display:flex}
+#info .ih,#cats .ih,#pdfv .ih{background:var(--p);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;border-radius:0 0 24px 24px;display:flex;align-items:center;gap:12px;flex:none}
+#info .ih h2,#cats .ih h2,#pdfv .ih h2{flex:1;margin:0;font-size:20px;font-weight:600}
+#info .ih button,#cats .ih button,#pdfv .ih button{font-size:24px;color:#fff;padding:0 6px}
+#info .ib,#cats .ib,#pdfv .ib{flex:1;overflow-y:auto;padding:14px 16px 40px;font-size:14.5px;line-height:1.45}
 #info h3{margin:18px 0 6px;font-size:16px;color:var(--pd)}
 #info p{margin:6px 0}
 #info ul{margin:6px 0;padding-left:20px}
@@ -71,6 +71,11 @@ input[type=text],input[type=date],input[type=search]{width:100%;padding:11px 12p
 .cname{width:100%;margin-top:10px;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:10px;box-sizing:border-box}
 .crow .ic{font-size:21px}
 .crow button.mini{font-size:20px;padding:6px 10px}
+#pdfv .ib{background:#6b7280;padding:8px}
+#pvwrap canvas{display:block;width:100%;height:auto;background:#fff;margin:0 0 8px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.st .no{color:#DF5929;font-size:12px;font-weight:600}
+.st .sx{display:table;background:#DF5929;color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:1px 9px;margin-top:3px}
+.card.warn{border-left:5px solid #DF5929}
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:20}
 #ov.show{display:block}
 #sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;top:0;width:100%;max-width:560px;background:var(--bg);display:none;flex-direction:column;z-index:21}
@@ -123,6 +128,7 @@ input[type=text],input[type=date],input[type=search]{width:100%;padding:11px 12p
   <button data-a="tab" data-t="cop"><span>💾</span>Copia</button>
 </div>
 <div id="info"><div class="ih"><button data-a="infoclose" aria-label="Cerrar">‹</button><h2>Cómo funciona Gastos</h2></div><div class="ib" id="infoBody"></div></div>
+<div id="pdfv"><div class="ih"><button data-a="pdfclose" aria-label="Cerrar">‹</button><h2 id="pdfvT">Resumen</h2><button data-a="pvminus" aria-label="Alejar">−</button><button data-a="pvplus" aria-label="Acercar">＋</button></div><div class="ib" id="pdfvBody"></div></div>
 <div id="cats"><div class="ih"><button data-a="catsclose" aria-label="Cerrar">‹</button><h2>Categorías</h2></div><div class="ib" id="catsBody"></div></div>
 <div id="ov"></div>
 <div id="sheet"></div>
@@ -144,12 +150,13 @@ var DEFCATS=[
  {n:'Regalos',ic:'🎁'},{n:'Impuestos',ic:'🏛️'},{n:'Viajes',ic:'✈️'},{n:'Ropa',ic:'👕'},
  {n:'Educación',ic:'🎓'},{n:'Otros',ic:'⋯'}
 ];
-var VER=12;
+var VER=13;
 var MEDIOS={visa:'Tarjeta',mp:'Efectivo',nd:'Sin dato'};
 var TIPOS={gasto:'Gasto',ingreso:'Ingreso',ahorro:'Ahorro'};
 
-function defState(){return {ver:1,cats:DEFCATS.map(function(c){return {n:c.n,ic:c.ic}}),inc:['Salario','Otros ingresos'],tx:[],budgets:{},lastBackup:null,lastMedio:'visa',stm:[]}}
+function defState(){return {ver:1,cats:DEFCATS.map(function(c){return {n:c.n,ic:c.ic}}),inc:['Salario','Otros ingresos'],tx:[],budgets:{},lastBackup:null,lastMedio:'visa',stm:[],usdok:{}}}
 function migrate(s){
+  if(!s.usdok)s.usdok={};
   s.tx.forEach(function(t){if(t.medio==='otra')t.medio='visa'});
   (s.stm||[]).forEach(function(st){if(String(st.id).indexOf('|')<0){st.issuer='VISA Supervielle';st.id=st.issuer+'|'+st.id}});
   if(!s.cats.some(function(c){return c.n==='Impuestos tarjeta'}))s.cats.push({n:'Impuestos tarjeta',ic:'🧾'});
@@ -235,7 +242,7 @@ function rRes(){
     g+=t.monto;bycat[t.cat]=(bycat[t.cat]||0)+t.monto;via[t.via]+=t.monto;
   });
   list.forEach(function(t){if(t.tipo==='ingreso'&&t.mon!=='USD')i+=t.monto;else if(t.tipo==='ahorro'&&t.mon!=='USD')a+=t.monto});
-  var h=backupBanner()+periodBar();
+  var h=backupBanner()+usdBanner()+periodBar();
   h+='<div class="kpis">'+
    '<div class="card"><div class="mu">Gastos</div><div class="big">'+money(g)+'</div></div>'+
    '<div class="card"><div class="mu">Ingresos</div><div class="big pos">'+money(i)+'</div></div>'+
@@ -501,9 +508,81 @@ function ledger(){
 }
 function mesLabel(ym){var p=ym.split('-');return MESES[Number(p[1])-1]+' '+p[0]}
 function fcorta(s){var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+
+/* ---------- PDF guardado en el celular ---------- */
+var PDFHAS={};
+function idb(){return new Promise(function(res,rej){if(!window.indexedDB){rej(new Error('sin IndexedDB'));return}var q=indexedDB.open('gastos_pdf',1);q.onupgradeneeded=function(){q.result.createObjectStore('pdf')};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})}
+function pdfPut(id,blob){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('pdf','readwrite');t.objectStore('pdf').put(blob,id);t.oncomplete=function(){PDFHAS[id]=1;res()};t.onerror=function(){rej(t.error)}})})}
+function pdfGet(id){return idb().then(function(db){return new Promise(function(res,rej){var q=db.transaction('pdf').objectStore('pdf').get(id);q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})})}
+function pdfDel(id){delete PDFHAS[id];return idb().then(function(db){return new Promise(function(res){var t=db.transaction('pdf','readwrite');t.objectStore('pdf').delete(id);t.oncomplete=res;t.onerror=res})}).catch(function(){})}
+function pdfKeys(){idb().then(function(db){var q=db.transaction('pdf').objectStore('pdf').getAllKeys();q.onsuccess=function(){(q.result||[]).forEach(function(k){PDFHAS[k]=1});if(V.tab==='tar')render()}}).catch(function(){})}
+function openPdfDoc(lib,buf){return new Promise(function(res,rej){var task=lib.getDocument({data:buf});task.onPassword=function(update,reason){var bad=reason===lib.PasswordResponses.INCORRECT_PASSWORD;ask((bad?'Contraseña incorrecta. ':'')+'Este PDF está protegido. Escribí la contraseña (no se guarda).',function(pw){update(pw)},{input:'Contraseña',ok:'Abrir',type:'password',onCancel:function(){task.destroy();rej(new Error('cancelado'))}})};task.promise.then(res,rej)})}
+var pdfvPushed=false,pvZoom=1;
+function pvApply(){var w=$('#pvwrap');if(w)w.style.width=(pvZoom*100)+'%'}
+function openPdfView(id){
+  var st=(S.stm||[]).filter(function(x){return x.id===id})[0];
+  pdfGet(id).then(function(blob){
+    if(!blob){toast('No encuentro el PDF guardado. Volvé a cargar el resumen.');return null}
+    return blob.arrayBuffer().then(function(buf){return loadPdf().then(function(lib){return openPdfDoc(lib,buf)})});
+  }).then(function(doc){
+    if(!doc)return;
+    pvZoom=1;$('#pdfvT').textContent=st?stLabel(st):'Resumen';
+    $('#pdfvBody').innerHTML='<div id="pvwrap"></div>';$('#pdfv').classList.add('show');
+    if(!pdfvPushed){history.pushState({pdfv:1},'');pdfvPushed=true}
+    pvApply();$('#pdfvBody').scrollTop=0;
+    var wrap=$('#pvwrap'),n=doc.numPages,p=1;
+    (function next(){if(p>n)return;doc.getPage(p).then(function(pg){var sc=1400/pg.getViewport({scale:1}).width,vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;wrap.appendChild(cv);return pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise}).then(function(){p++;next()})})();
+  }).catch(function(e){if(e&&e.message==='cancelado')return;dialog('No pude abrir el PDF ('+esc(e&&e.message||e)+').')});
+}
+function closePdfv(fromPop){$('#pdfv').classList.remove('show');$('#pdfvBody').innerHTML='';if(pdfvPushed){pdfvPushed=false;if(fromPop!==true)history.back()}}
+
+/* ---------- impuesto 30% sobre dólares ---------- */
+function rgBase(det){var m=det.match(/\(\s*([\d\.]*\d,\d\d)\s*\)/);return m?nAr(m[1]):null}
+function isRG(d){return /RG\s*5617/i.test(d)}
+function taxNote(r,sid){
+  var base={cls:'ok',txt:'✔ Impuestos tarjeta'};
+  if(!isRG(r.det))return base;
+  if(/DEV/i.test(r.det))return {cls:'ok',txt:'✔ Devolución del impuesto del 30 % (dólares pagados a tiempo)'};
+  var b=rgBase(r.det);if(b==null)return base;
+  var st=(S.stm||[]).filter(function(x){return x.id===sid})[0];
+  var dev=(S.stm||[]).some(function(x){return x.rows.some(function(q){return q.imp&&/DEV/i.test(q.det)&&isRG(q.det)&&rgBase(q.det)!=null&&Math.abs(rgBase(q.det)-b)<1.01})});
+  if(dev)return {cls:'ok',txt:'✔ Impuesto del 30 % sobre dólares, ya devuelto'};
+  var later=st&&S.stm.some(function(x){return x.issuer===st.issuer&&x.hdr.cierre>st.hdr.cierre});
+  if(later)return {cls:'no',txt:'⚠ Impuesto no recuperado (30 % sobre dólares)'};
+  if(st&&st.hdr.vto&&today()<=st.hdr.vto)return {cls:'no',txt:'Impuesto del 30 % sobre dólares: se devuelve si pagás los US$ antes del '+fcorta(st.hdr.vto)};
+  return {cls:'no',txt:'Impuesto del 30 % sobre dólares: devolución a confirmar con el próximo resumen'};
+}
+function daysTo(iso){return Math.round((new Date(iso+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5)}
+function usdTax(st){var t=0;st.rows.forEach(function(r){if(r.imp&&/^DB/i.test(r.det)&&isRG(r.det)&&r.ars>0)t+=r.ars});return t}
+function dTxt(d){return d===0?'hoy':d===1?'mañana':'faltan '+d+' días'}
+function usdAviso(st){
+  var hd=st.hdr;if(!(hd.saldoUsd>0)||!hd.vto)return '';
+  var imp=usdTax(st),d=daysTo(hd.vto),ok=S.usdok&&S.usdok[st.id];
+  if(d>=0){
+    return '<div class="card warn"><b>⚠️ Tenés '+money(hd.saldoUsd,'USD')+' en dólares.</b><div style="margin-top:4px">Pagalos antes del <b>'+fcorta(hd.vto)+'</b> ('+dTxt(d)+')'+(imp?' para que te devuelvan el impuesto del 30 % (<b>'+money(imp)+'</b>)':'')+'. Si no, la deuda se pasa a pesos y el impuesto queda a tu cargo.</div>'+
+      (ok?'<div class="mu" style="margin-top:6px">✔ Marcaste que ya los pagaste</div><button class="chip" data-a="usdok" data-v="'+esc(st.id)+'" style="margin-top:6px">Desmarcar</button>':'<button class="chip on" data-a="usdok" data-v="'+esc(st.id)+'" style="margin-top:8px">Ya los pagué</button>')+'</div>';
+  }
+  var last=!S.stm.some(function(x){return x.issuer===st.issuer&&x.hdr.cierre>hd.cierre});
+  if(last&&imp)return '<div class="card warn"><b>Venció el '+fcorta(hd.vto)+'.</b> Si pagaste los dólares, el impuesto del 30 % ('+money(imp)+') debería devolverse en el próximo resumen. Si no lo ves ahí, quedó como impuesto no recuperado.</div>';
+  return '';
+}
+function usdBanner(){
+  var h='';
+  (S.stm||[]).forEach(function(st){
+    var hd=st.hdr;if(!(hd.saldoUsd>0)||!hd.vto||(S.usdok&&S.usdok[st.id]))return;
+    var d=daysTo(hd.vto);if(d<0||d>7)return;
+    var imp=usdTax(st);
+    h+='<div class="card warn" data-a="gotar" data-v="'+esc(st.id)+'"><b>⚠️ Pagá los '+money(hd.saldoUsd,'USD')+' de la tarjeta antes del '+fcorta(hd.vto)+'</b> ('+dTxt(d)+')<div class="mu" style="margin-top:3px">Si no, se cobra el impuesto del 30 %'+(imp?' ('+money(imp)+')':'')+' y la deuda se pasa a pesos.</div><button class="chip on" data-a="usdok" data-v="'+esc(st.id)+'" style="margin-top:8px">Ya los pagué</button></div>';
+  });
+  return h;
+}
 function stRow(r,mt,sid,eff){if(r.imp&&!mt)mt=[{cat:'Impuestos tarjeta'}];
-  var k=rowKey(r),notes=mt?mt.map(function(t){return t.nota||t.cat}).join(' + '):'';
-  return '<div class="st" data-a="strow" data-k="'+esc(k)+'" data-s="'+esc(sid||'')+'"><div class="d">'+(eff?effDate(r):r.fecha).slice(8)+'/'+(eff?effDate(r):r.fecha).slice(5,7)+'</div><div class="t">'+esc(r.det)+(mt?'<div class="ok">✔ '+esc(notes)+'</div>':'')+'</div><div class="m">'+money(rowAmt(r),rowMon(r))+'</div></div>';
+  var k=rowKey(r),notes=mt?mt.map(function(t){return t.nota||t.cat}).join(' + '):'',nt='';
+  if(r.imp){var tn=taxNote(r,sid);nt='<div class="'+tn.cls+'">'+esc(tn.txt)+'</div>'}
+  else if(mt)nt='<div class="ok">✔ '+esc(notes)+'</div>';
+  else if(!r.cuota)nt='<div class="sx">sin explicar</div>';
+  var f=eff?effDate(r):r.fecha;
+  return '<div class="st" data-a="strow" data-k="'+esc(k)+'" data-s="'+esc(sid||'')+'"><div class="d">'+f.slice(8)+'/'+f.slice(5,7)+'</div><div class="t">'+esc(r.det)+nt+'</div><div class="m">'+money(rowAmt(r),rowMon(r))+'</div></div>';
 }
 function tarPeriodo(sts){
   var ma=matchAll(),usedTx={},rows=[];
@@ -511,14 +590,14 @@ function tarPeriodo(sts){
     var m=mt[rowKey(r)];if(m&&!r.imp)m.forEach(function(t){usedTx[t.id]=1});
     var f=effDate(r);if(inPeriod({fecha:f}))rows.push({r:r,sid:st.id,m:r.imp?[{cat:'Impuestos tarjeta'}]:m,f:f});
   })});
-  var sin=rows.filter(function(x){return !x.m}),ok=rows.filter(function(x){return x.m});
+  var cuR=rows.filter(function(x){return x.r.cuota}),gsR=rows.filter(function(x){return !x.r.cuota}),sin=gsR.filter(function(x){return !x.m});
   function sum(a){var t=0,u=0;a.forEach(function(x){if(x.r.ars!=null)t+=x.r.ars;else u+=x.r.usd});return money(t)+(u?' + '+money(u,'USD'):'')}
   var h='<div style="margin-bottom:8px"><button class="chip on" data-a="tclear">'+perLabel()+' · ver por resumen ✕</button></div>';
   h+='<div class="card"><div class="mu">Consumos con tarjeta en '+perLabel()+' (por fecha de compra; cuotas en el mes que les toca)</div><div class="big">'+sum(rows)+'</div></div>';
   rows.sort(function(a,b){return a.f<b.f?1:-1});
   function line(x){return stRow(x.r,x.m,x.sid,true)}
-  h+='<div class="grp">SIN EXPLICAR · '+sin.length+' · '+sum(sin)+'</div>'+(sin.length?'<div class="card">'+sin.map(line).join('')+'</div>':'<div class="card mu">Todo explicado 🎉</div>');
-  if(ok.length)h+='<div class="grp">YA EXPLICADOS · '+ok.length+' · '+sum(ok)+'</div><div class="card">'+ok.map(line).join('')+'</div>';
+  if(cuR.length)h+='<div class="grp">EN CUOTAS · '+cuR.length+' · '+sum(cuR)+'</div><div class="card">'+cuR.map(line).join('')+'</div>';
+  h+='<div class="grp">GASTOS SIN CUOTAS · '+gsR.length+' · '+sum(gsR)+(sin.length?' · '+sin.length+' sin explicar':' · todo explicado 🎉')+'</div>'+(gsR.length?'<div class="card">'+gsR.map(line).join('')+'</div>':'<div class="card mu">No hay gastos sin cuotas en este período.</div>');
   var pend=S.tx.filter(function(t){return t.tipo==='gasto'&&t.medio==='visa'&&!usedTx[t.id]&&inPeriod(t)});
   if(pend.length){var pt=0;pend.forEach(function(t){if(t.mon==='ARS')pt+=t.monto});
     h+='<div class="grp">TUS GASTOS CON TARJETA SIN CONSUMO EN UN RESUMEN · '+pend.length+' · '+money(pt)+'</div><div class="card">'+pend.map(function(t){return '<div class="st" data-a="edit" data-id="'+t.id+'"><div class="d">'+t.fecha.slice(8)+'/'+t.fecha.slice(5,7)+'</div><div class="t">'+esc(t.nota||t.cat)+'</div><div class="m">'+money(t.monto,t.mon)+'</div></div>'}).join('')+'</div><div class="mu" style="margin:4px 4px 8px">Cuentan como tarjeta. Si el resumen de ese mes ya está cargado y no aparecen ahí, puede que haya un importe distinto o un duplicado.</div>';
@@ -529,26 +608,25 @@ function rTar(){
   var h='';
   var sts=(S.stm||[]).slice().sort(function(a,b){var x=a.hdr.cierre+a.id,y=b.hdr.cierre+b.id;return x<y?1:-1});
   h+='<button class="btn" data-a="pickpdf">'+(sts.length?'Cargar otro resumen (PDF)':'Elegir el PDF del resumen')+'</button>';
-  if(!sts.length)return h+'<div class="mu" style="margin:6px 4px">Elegí el PDF del resumen de tu tarjeta (VISA o Mastercard). La app lee las fechas, el total, las cuotas por vencer y la lista de consumos, y te marca cuáles ya tienen tu nota y cuáles no. El PDF no se guarda ni sale del celular.</div>';
+  if(!sts.length)return h+'<div class="mu" style="margin:6px 4px">Elegí el PDF del resumen de tu tarjeta (VISA o Mastercard). La app lee las fechas, el total, las cuotas por vencer y la lista de consumos, y te marca cuáles ya tienen tu nota y cuáles no. El PDF se guarda solo en este celular, para que puedas verlo desde la app cuando tengas dudas.</div>';
   if(V.tper)return h+tarPeriodo(sts);
   var st=sts.filter(function(x){return x.id===V.stid})[0]||sts[0];
   if(sts.length>1)h+='<div style="margin:2px 0 6px">'+sts.map(function(x){return '<button class="chip '+(x.id===st.id?'on':'')+'" data-a="stsel" data-v="'+esc(x.id)+'">'+esc(stLabel(x))+'</button>'}).join('')+'</div>';
   var hd=st.hdr,mt=matchAll()[st.id]||{};
   h+='<div class="card"><div class="mu"><b>'+esc(st.issuer)+'</b> · Cierre '+fcorta(hd.cierre)+' · Vence '+(hd.vto?fcorta(hd.vto):'—')+'</div><div class="big">'+money(hd.saldoArs||0)+'</div>'+((hd.saldoUsd||0)>0?'<div><b>'+money(hd.saldoUsd,'USD')+'</b></div>':'')+
-   '<div class="mu" style="margin-top:6px">Próximo cierre '+(hd.proxCierre?fcorta(hd.proxCierre):'—')+' · próximo vencimiento '+(hd.proxVto?fcorta(hd.proxVto):'—')+'</div></div>';
+   '<div class="mu" style="margin-top:6px">Próximo cierre '+(hd.proxCierre?fcorta(hd.proxCierre):'—')+' · próximo vencimiento '+(hd.proxVto?fcorta(hd.proxVto):'—')+'</div>'+(PDFHAS[st.id]?'<button class="btn sec" data-a="pdfview" data-v="'+esc(st.id)+'" style="margin-top:10px">📄 Ver el PDF del resumen</button>':'<div class="mu" style="margin-top:8px">Para ver el PDF desde la app, volvé a cargar este resumen.</div>')+'</div>'+usdAviso(st);
+  var cu=[],gs=[];
+  st.rows.forEach(function(r){if(r.cuota)cu.push(r);else gs.push(r)});
+  var sin=gs.filter(function(r){return !r.imp&&!mt[rowKey(r)]});
+  function sum(a){var t=0,u=0;a.forEach(function(r){if(r.ars!=null)t+=r.ars;else u+=r.usd});return money(t)+(u?' + '+money(u,'USD'):'')}
+  if(cu.length)h+='<div class="grp">EN CUOTAS · '+cu.length+' · '+sum(cu)+'</div><div class="card">'+cu.map(function(r){return stRow(r,mt[rowKey(r)],st.id)}).join('')+'</div>';
+  h+='<div class="grp">GASTOS SIN CUOTAS · '+gs.length+' · '+sum(gs)+(sin.length?' · '+sin.length+' sin explicar':' · todo explicado 🎉')+'</div>'+(gs.length?'<div class="card">'+gs.map(function(r){return stRow(r,mt[rowKey(r)],st.id)}).join('')+'</div>':'<div class="card mu">No hay gastos sin cuotas en este resumen.</div>');
+  var pend2=S.tx.filter(function(t){return t.tipo==='gasto'&&t.medio==='visa'&&t.fecha>(hd.cierreAnt||'')&&t.fecha<=hd.cierre&&!Object.keys(mt).some(function(k){return mt[k].some(function(x){return x.id===t.id})})});
+  if(pend2.length)h+='<div class="grp">TUS GASTOS CON TARJETA DE ESTE PERÍODO QUE NO ENCONTRÉ EN EL RESUMEN · '+pend2.length+'</div><div class="card">'+pend2.map(function(t){return '<div class="st" data-a="edit" data-id="'+t.id+'"><div class="d">'+t.fecha.slice(8)+'/'+t.fecha.slice(5,7)+'</div><div class="t">'+esc(t.nota||t.cat)+'</div><div class="m">'+money(t.monto,t.mon)+'</div></div>'}).join('')+'</div>';
   if(st.cuotas.length){
     var tc=0;st.cuotas.forEach(function(c){tc+=c.monto});
     h+='<div class="card"><b>Cuotas a vencer</b> <span class="mu">(ya financiadas)</span>'+st.cuotas.map(function(c){return '<div class="st"><div class="t">'+mesLabel(c.mes)+'</div><div class="m">'+money(c.monto)+'</div></div>'}).join('')+'<div class="st"><div class="t"><b>Total</b></div><div class="m">'+money(tc)+'</div></div></div>';
   }
-  var sin=[],ok=[],cu=[];
-  st.rows.forEach(function(r){if(r.imp)ok.push(r);else if(r.cuota)cu.push(r);else if(mt[rowKey(r)])ok.push(r);else sin.push(r)});
-  function sum(a){var t=0,u=0;a.forEach(function(r){if(r.ars!=null)t+=r.ars;else u+=r.usd});return money(t)+(u?' + '+money(u,'USD'):'')}
-  h+='<div class="grp">SIN EXPLICAR · '+sin.length+' · '+sum(sin)+'</div>';
-  h+=sin.length?'<div class="card">'+sin.map(function(r){return stRow(r,null,st.id)}).join('')+'</div>':'<div class="card mu">Todo explicado 🎉</div>';
-  if(cu.length)h+='<div class="grp">EN CUOTAS · '+cu.length+' · '+sum(cu)+'</div><div class="card">'+cu.map(function(r){return stRow(r,mt[rowKey(r)],st.id)}).join('')+'</div>';
-  if(ok.length)h+='<div class="grp">YA EXPLICADOS · '+ok.length+' · '+sum(ok)+'</div><div class="card">'+ok.map(function(r){return stRow(r,mt[rowKey(r)],st.id)}).join('')+'</div>';
-  var pend2=S.tx.filter(function(t){return t.tipo==='gasto'&&t.medio==='visa'&&t.fecha>(hd.cierreAnt||'')&&t.fecha<=hd.cierre&&!Object.keys(mt).some(function(k){return mt[k].some(function(x){return x.id===t.id})})});
-  if(pend2.length)h+='<div class="grp">TUS GASTOS CON TARJETA DE ESTE PERÍODO QUE NO ENCONTRÉ EN EL RESUMEN · '+pend2.length+'</div><div class="card">'+pend2.map(function(t){return '<div class="st" data-a="edit" data-id="'+t.id+'"><div class="d">'+t.fecha.slice(8)+'/'+t.fecha.slice(5,7)+'</div><div class="t">'+esc(t.nota||t.cat)+'</div><div class="m">'+money(t.monto,t.mon)+'</div></div>'}).join('')+'</div>';
   h+='<div class="mu" style="margin:8px 4px">El cruce es automático (mismo importe o suma de 2–3 gastos, fechas cercanas). Si alguno no está bien, tocalo para cargarlo o editarlo.</div>';
   h+='<button class="btn sec" data-a="stdel" data-v="'+esc(st.id)+'" style="margin-top:14px">🗑 Borrar este resumen</button>';
   return h;
@@ -563,7 +641,7 @@ function stDel(id){
     var chk=$('#dchk'),borrar=chk&&chk.checked;
     if(borrar){var ids={};lig.forEach(function(t){ids[t.id]=1});S.tx=S.tx.filter(function(t){return !ids[t.id]})}
     else lig.forEach(function(t){delete t.ref});
-    S.stm=S.stm.filter(function(x){return x.id!==id});
+    S.stm=S.stm.filter(function(x){return x.id!==id});pdfDel(id);if(S.usdok)delete S.usdok[id];
     if(V.stid===id)V.stid=null;
     save();render();toast('Resumen borrado');
   },{ok:'Borrar'});
@@ -575,6 +653,8 @@ function loadStatement(file){
     if(!st||!st.rows.length){dialog('No pude reconocer este PDF como un resumen de VISA o Mastercard (Supervielle o Banco Nación). Si es de otro banco o cambió el formato, avisame.');return}
     S.stm=(S.stm||[]).filter(function(x){return x.id!==st.id});S.stm.push(st);
     V.stid=st.id;save();render();$('#main').scrollTop=0;toast('Resumen cargado: '+st.rows.length+' consumos');
+    pdfPut(st.id,file).then(function(){render()},function(){toast('No pude guardar el PDF para verlo luego')});
+    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   }).catch(function(e){if(e&&e.message==='cancelado'){toast('Cancelado');return}dialog('No pude leer el PDF ('+esc(e&&e.message||e)+').')});
 }
 function openRow(k,el_s){
@@ -592,11 +672,11 @@ var INFO_HTML='<p>Gastos es tu control de gastos personal: anotás cada gasto en
 '<h3>1. Cargar un movimiento</h3><ul><li>Tocá el botón <b>+</b>. Elegí si es <b>Gasto</b>, <b>Ingreso</b> o <b>Ahorro</b>.</li><li>Completá monto, moneda (pesos o USD), categoría, fecha y una <b>nota</b>. La nota es clave: después te ayuda a reconocer el gasto en el resumen de la tarjeta.</li><li>En los gastos elegís el medio: <b>Tarjeta</b> o <b>Efectivo</b>. También existe <b>Sin dato</b>, que es el de los movimientos importados cuando todavía no se sabe cómo se pagaron.</li><li>Podés crear categorías nuevas desde la misma pantalla de carga (botón <b>＋ Nueva</b>), eligiendo nombre e ícono. Para los ingresos, el botón <b>＋ Otro</b> crea un origen nuevo.</li></ul>'+
 '<h3>2. Movimientos</h3><p>Lista de todo lo cargado. Podés filtrar por categoría, tipo, medio y período. Tocá un movimiento para editarlo o borrarlo.</p>'+
 '<h3>3. Resumen</h3><ul><li>Arriba ves el total de <b>Gastos</b>, <b>Ingresos</b>, <b>Ingresos − gastos</b> y <b>Ahorro</b> del mes o del año.</li><li>Más abajo se separa lo pagado con <b>💳 Tarjeta</b>, lo pagado en <b>📱 Efectivo</b> y lo <b>❓ Sin definir</b>. Si tocás cada ficha, se abre el detalle.</li><li>Después se muestra el desglose por categoría.</li><li><b>Los gastos con tarjeta cuentan según la fecha de compra que figura en el resumen</b>, no según la fecha de vencimiento.</li><li><b>Cuotas:</b> la cuota 1 cuenta en la fecha de la compra, la cuota 2 un mes después, y así sucesivamente, respetando el día de la compra.</li><li>Los consumos de tarjeta que no pudieron explicarse con tus notas aparecen en la categoría <b>Tarjeta sin categorizar</b>.</li><li>Los impuestos de la tarjeta (IVA, percepciones, etc.) se suman solos en <b>Impuestos tarjeta</b>.</li><li>Los importes en dólares se muestran aparte, no se mezclan con los pesos.</li></ul>'+
-'<h3>4. Tarjeta (resumen en PDF)</h3><ul><li>Tocá <b>Cargar resumen</b> y elegí el PDF. Se leen VISA Supervielle, VISA Banco Nación y Mastercard Banco Nación. El PDF se lee en el celular, no se sube a ningún lado.</li><li>Si el PDF tiene contraseña, la app te la pide. No la guarda.</li><li>Cada resumen se identifica por tarjeta y fecha de cierre, así podés cargar varios del mismo período sin que se pisen.</li><li><b>Cruce automático:</b> la app busca para cada renglón un gasto tuyo con el mismo importe, o la suma de 2 o 3 gastos, en la misma moneda y con fechas cercanas (hasta unos 10 días). Si lo encuentra, el renglón queda <b>explicado</b> y muestra tu nota. Si son varios gastos, muestra las notas unidas con “+”.</li><li>Lo que no se cruza queda en <b>Sin explicar</b>. Tocá el renglón para cargar ese gasto con su nota y categoría. Si un cruce está mal, tocalo para corregirlo.</li><li><b>En cuotas</b> y <b>Cuotas a vencer</b> muestran lo ya financiado para los próximos meses.</li><li>Los gastos que anotaste como Tarjeta y no aparecen en el resumen se listan aparte, para que los revises.</li><li>Si cargaste un resumen equivocado, abrilo y tocá <b>Borrar este resumen</b>, al final de la pantalla. Tus gastos cargados no se borran, y podés volver a cargar el PDF.</li></ul>'+
+'<h3>4. Tarjeta (resumen en PDF)</h3><ul><li>Tocá <b>Cargar resumen</b> y elegí el PDF. Se leen VISA Supervielle, VISA Banco Nación y Mastercard Banco Nación. El PDF se guarda solo en este celular: con <b>📄 Ver el PDF del resumen</b> lo abrís desde la app (con ＋ y − lo agrandás) cuando tengas dudas sobre un gasto.</li><li>Si el PDF tiene contraseña, la app te la pide. No la guarda.</li><li>Cada resumen se identifica por tarjeta y fecha de cierre, así podés cargar varios del mismo período sin que se pisen.</li><li><b>Cruce automático:</b> la app busca para cada renglón un gasto tuyo con el mismo importe, o la suma de 2 o 3 gastos, en la misma moneda y con fechas cercanas (hasta unos 10 días). Si lo encuentra, el renglón queda <b>explicado</b> y muestra tu nota. Si son varios gastos, muestra las notas unidas con “+”.</li><li>Lo que no se cruza queda en <b>Sin explicar</b>. Tocá el renglón para cargar ese gasto con su nota y categoría. Si un cruce está mal, tocalo para corregirlo.</li><li>La pantalla se ordena así: primero <b>En cuotas</b>, después <b>Gastos sin cuotas</b> (explicados con tilde verde y sin explicar con un cartel naranja) y al final <b>Cuotas a vencer</b>, que muestra lo ya financiado para los próximos meses.</li><li><b>Dólares:</b> si el resumen tiene deuda en dólares, aparece un aviso con la fecha límite. Si los pagás antes del vencimiento, el banco devuelve el impuesto del 30 %. En Resumen, un cartel te lo recuerda cuando faltan 7 días o menos; con <b>Ya los pagué</b> lo sacás. El impuesto cobrado cuenta como gasto en el mes en que se cobra, y la línea indica si fue devuelto o <b>no recuperado</b>.</li><li>Los gastos que anotaste como Tarjeta y no aparecen en el resumen se listan aparte, para que los revises.</li><li>Si cargaste un resumen equivocado, abrilo y tocá <b>Borrar este resumen</b>, al final de la pantalla. Tus gastos cargados no se borran, y podés volver a cargar el PDF.</li></ul>'+
 '<h3>5. Presupuestos</h3><p>Fijá un tope mensual por categoría. Cuando lo superás, la app te avisa. Si lo dejás vacío, no hay tope.</p><p>Desde el botón <b>Administrar categorías</b> (arriba en esta pantalla) podés cambiar el nombre o el ícono de una categoría, crear nuevas y borrarlas. Si borrás una con movimientos, la app avisa y te deja pasarlos a otra categoría. <b>Impuestos tarjeta</b> es de la app: solo se le puede cambiar el ícono.</p>'+
-'<h3>6. Copia de seguridad</h3><ul><li>Los datos viven solo en este celular. Si borrás los datos del navegador o cambiás de celular, se pierden.</li><li><b>Guardar copia</b> descarga un archivo. Después pasalo a tu Drive.</li><li><b>Restaurar copia o importar historial</b> carga ese archivo de nuevo, o un historial de otra aplicación. Al restaurar se reemplaza lo que hay.</li><li>Conviene guardar una copia seguido. La pantalla muestra la fecha de la última.</li></ul>'+
+'<h3>6. Copia de seguridad</h3><ul><li>Los datos viven solo en este celular. Si borrás los datos del navegador o cambiás de celular, se pierden.</li><li><b>Guardar copia</b> descarga un archivo. Después pasalo a tu Drive. Los PDF de los resúmenes no van en la copia: si cambiás de celular, hay que volver a cargarlos.</li><li><b>Restaurar copia o importar historial</b> carga ese archivo de nuevo, o un historial de otra aplicación. Al restaurar se reemplaza lo que hay.</li><li>Conviene guardar una copia seguido. La pantalla muestra la fecha de la última.</li></ul>'+
 '<h3>7. Cosas útiles</h3><ul><li>El botón <b>Atrás</b> del celular vuelve a la pantalla anterior. Solo sale de la app desde Resumen.</li><li>Al abrir la app aparece una pantalla de inicio con el número de versión. Abajo de todo en Copia también figura.</li><li>Para instalarla como app: menú del navegador → <b>Añadir a pantalla principal</b>.</li></ul>';
-var PROMPT_LINES=["Sos el asistente de ayuda de una app llamada \"Gastos\", versión {VER}. Tu trabajo es responder en español rioplatense, de forma breve y clara, las preguntas del usuario sobre cómo funciona la app. Respondé solo con lo que está en este texto. Si algo no figura acá, decí que no lo sabés en lugar de inventarlo. Si el usuario describe un caso concreto, ayudalo a razonarlo paso a paso con las reglas de abajo y avisá cuándo estás suponiendo algo. No pidas ni repitas datos personales como números de cuenta o de tarjeta.", "", "=== QUÉ ES ===", "Gastos es una app de control de gastos personal, pensada para usarse desde el celular. Sirve para anotar cada gasto en el momento, con una nota, y después cruzarlo con el resumen de la tarjeta de crédito. También incluye gastos en efectivo, ingresos y ahorro. Los datos se guardan solo en el celular de cada persona. No hay cuenta, ni nube, ni sincronización entre dispositivos.", "", "=== PANTALLAS ===", "Hay 5 pestañas abajo: Resumen, Movimientos, Tarjeta, Presupuestos y Copia. El botón + (abajo a la derecha) carga un movimiento nuevo. En Resumen hay un botón \"i\" arriba a la derecha con la ayuda. El botón Atrás del celular vuelve a la pantalla anterior y solo sale de la app desde Resumen. Al abrir la app aparece una pantalla de inicio con el número de versión.", "", "=== CARGAR UN MOVIMIENTO ===", "- Tipos: Gasto, Ingreso o Ahorro.", "- Campos: monto, moneda (pesos o USD), categoría, fecha y nota. La nota es clave porque después ayuda a reconocer el gasto en el resumen de la tarjeta.", "- Medio de pago de los gastos: Tarjeta o Efectivo. Existe un tercer valor, \"Sin dato\", que traen los movimientos importados de otra aplicación cuando no se sabía cómo se pagaron. Un gasto \"Sin dato\" se puede abrir y cambiar a Tarjeta o Efectivo.", "- Categorías: la app trae una lista inicial (Alimentación, Servicios, Casa, Ocio, Café, Salud, Moto, Camioneta, Regalos, Impuestos, Viajes, Ropa, Educación, Otros, entre otras). Se pueden crear categorías nuevas con el botón \"Nueva\" eligiendo nombre e ícono de un menú.", "- Ingresos: en vez de categoría se elige un \"origen\" (por ejemplo Salario, Otros ingresos). El botón \"Otro\" crea un origen nuevo. Los orígenes todavía no se pueden editar ni borrar.", "", "=== MOVIMIENTOS ===", "Lista de todo lo cargado. Se puede filtrar por categoría, tipo, medio y período. Al tocar un movimiento se edita o se borra. Para borrar un gasto hay que hacerlo desde acá. Borrar un gasto tuyo no borra las líneas de un resumen de tarjeta ya cargado.", "", "=== RESUMEN ===", "- Muestra, para el mes o el año elegido: Gastos, Ingresos, Ingresos menos gastos y Ahorro.", "- Separa lo pagado con Tarjeta, lo pagado en Efectivo y lo \"Sin definir\" (gastos importados sin medio que no se encontraron en ningún resumen). Al tocar cada ficha se abre el detalle.", "- Muestra el desglose por categoría.", "- Regla de fechas: cada consumo de tarjeta cuenta en la fecha de compra que figura en el resumen, no en la fecha de vencimiento de la tarjeta.", "- Cuotas: la cuota 1 cuenta en el día de la compra, la cuota 2 un mes después, y así sucesivamente, respetando el día de la compra.", "- Los consumos del resumen que ningún gasto cargado explica aparecen en la categoría \"Tarjeta sin categorizar\".", "- Los renglones de impuestos del resumen (IVA, percepciones DB.RG/CR.RG, devoluciones de impuestos y similares) se suman solos como gasto en la categoría \"Impuestos tarjeta\". Esa categoría es de la app: se le puede cambiar el ícono pero no el nombre, y no se puede borrar. Es distinta de la categoría \"Impuestos\" común.", "- Los importes en dólares se muestran aparte, nunca mezclados con los pesos.", "- Cuando hay un resumen cargado, el total de tarjeta sale del resumen. Los gastos cargados a mano se usan para explicar y categorizar cada renglón.", "", "=== TARJETA (RESUMEN EN PDF) ===", "- \"Cargar resumen\" lee un PDF. Formatos que reconoce: VISA Supervielle, VISA Banco Nación y Mastercard Banco Nación. El PDF se lee en el propio celular y no se sube a ningún lado. Si el PDF tiene contraseña, la app la pide y no la guarda.", "- Cada resumen se identifica por tarjeta y fecha de cierre (por ejemplo \"VISA BNA · 19/11\"). Se pueden cargar varios resúmenes del mismo período de distintas tarjetas. Si se carga de nuevo el mismo resumen, reemplaza al anterior. Limitación: dos tarjetas del mismo banco con el mismo cierre se pisarían.", "- La app extrae cierre, vencimiento, saldo, próximos cierre y vencimiento, las cuotas a vencer y los renglones de consumo.", "- Cruce automático: para cada renglón busca un gasto cargado a mano con el mismo importe (con tolerancia de 1 peso o 0,3 por ciento), o la suma de 2 o 3 gastos, siempre en la misma moneda y con fecha a no más de unos 10 días del renglón. Solo considera gastos que no son Efectivo y que no estén ya vinculados a otro renglón. Primero prueba coincidencia con un solo gasto: si existe un gasto del mismo importe, el renglón queda explicado con ese y no mira las sumas. Un mismo gasto no puede explicar dos renglones.", "- Un renglón cruzado queda \"explicado\" y muestra la nota del gasto, o las notas unidas con \"+\" si son varios (si un gasto no tiene nota, muestra su categoría).", "- Los renglones sin cruce quedan en \"Sin explicar\". Al tocarlos se puede cargar el gasto que falta con su nota y categoría, o corregir un cruce.", "- Hay secciones de cuotas (\"En cuotas\" y \"Cuotas a vencer\", que muestra lo ya financiado para los meses siguientes) y una lista de gastos cargados con tarjeta que no se encontraron en el resumen del período.", "- Se puede ver por resumen o por período (mes), usando la fecha efectiva de cada consumo.", "- Borrar un resumen: dentro de un resumen, al final de la pantalla, está el botón \"Borrar este resumen\". Sirve si el usuario cargó un PDF equivocado. Borra las líneas, las cuotas y las fechas de ese resumen. Los gastos cargados a mano se conservan. Si algunos fueron creados tocando renglones de ese resumen, la app ofrece borrarlos también (viene sin tildar). Al borrar un resumen, el Resumen general deja de contar sus consumos. Se puede volver a cargar el PDF después.", "- Ejemplo típico de duplicación: si en una misma compra hay un gasto cargado entero y otros dos cargados por separado que suman lo mismo, el cruce usa el entero y deja los otros dos sueltos. La solución es borrar el entero desde Movimientos.", "", "=== PRESUPUESTOS ===", "Permite fijar un tope mensual por categoría (en pesos). Muestra lo gastado en el mes y una barra de avance, y la app avisa si se supera. Vacío significa sin tope. El botón \"Administrar categorías\" permite editar el nombre y el ícono de una categoría (los movimientos y el tope la siguen al renombrar), crear nuevas y borrarlas. Si se borra una categoría con movimientos, la app avisa cuántos son y obliga a elegir otra categoría a la que pasarlos; el tope de la categoría borrada se descarta.", "", "=== COPIA DE SEGURIDAD ===", "- Los datos viven solo en el celular. Si se borran los datos de la app o se cambia de celular, se pierden si no hay copia.", "- \"Guardar copia\" descarga un archivo (gastos-copia-AAAA-MM-DD.json). Después conviene pasarlo a un lugar seguro como Drive. La pantalla muestra la fecha de la última copia.", "- \"Restaurar copia o importar historial\" carga un archivo de copia o un historial de otra aplicación. Al restaurar una copia se reemplazan los datos actuales y la app pide confirmación antes.", "", "=== LÍMITES CONOCIDOS ===", "- Solo lee resúmenes VISA Supervielle, VISA Banco Nación y Mastercard Banco Nación. Otros bancos no se reconocen.", "- En el resumen de Mastercard Banco Nación hay una sola columna de importe y se interpreta como pesos.", "- No hay sincronización entre celulares.", "- Los orígenes de ingreso no se pueden editar ni borrar.", "- La app no da asesoramiento financiero: solo organiza y muestra los datos cargados.", "", "=== CÓMO RESPONDER ===", "Respuestas cortas, con pasos numerados cuando el usuario pregunta cómo hacer algo. Si la pregunta es sobre un caso de sus datos, pedile solo lo mínimo que necesites (por ejemplo qué ve en Movimientos) y explicá la regla que aplica. Si el usuario pregunta algo que depende de algo que no sabés, aclaralo."];
+var PROMPT_LINES=["Sos el asistente de ayuda de una app llamada \"Gastos\", versión {VER}. Tu trabajo es responder en español rioplatense, de forma breve y clara, las preguntas del usuario sobre cómo funciona la app. Respondé solo con lo que está en este texto. Si algo no figura acá, decí que no lo sabés en lugar de inventarlo. Si el usuario describe un caso concreto, ayudalo a razonarlo paso a paso con las reglas de abajo y avisá cuándo estás suponiendo algo. No pidas ni repitas datos personales como números de cuenta o de tarjeta.", "", "=== QUÉ ES ===", "Gastos es una app de control de gastos personal, pensada para usarse desde el celular. Sirve para anotar cada gasto en el momento, con una nota, y después cruzarlo con el resumen de la tarjeta de crédito. También incluye gastos en efectivo, ingresos y ahorro. Los datos se guardan solo en el celular de cada persona. No hay cuenta, ni nube, ni sincronización entre dispositivos.", "", "=== PANTALLAS ===", "Hay 5 pestañas abajo: Resumen, Movimientos, Tarjeta, Presupuestos y Copia. El botón + (abajo a la derecha) carga un movimiento nuevo. En Resumen hay un botón \"i\" arriba a la derecha con la ayuda. El botón Atrás del celular vuelve a la pantalla anterior y solo sale de la app desde Resumen. Al abrir la app aparece una pantalla de inicio con el número de versión.", "", "=== CARGAR UN MOVIMIENTO ===", "- Tipos: Gasto, Ingreso o Ahorro.", "- Campos: monto, moneda (pesos o USD), categoría, fecha y nota. La nota es clave porque después ayuda a reconocer el gasto en el resumen de la tarjeta.", "- Medio de pago de los gastos: Tarjeta o Efectivo. Existe un tercer valor, \"Sin dato\", que traen los movimientos importados de otra aplicación cuando no se sabía cómo se pagaron. Un gasto \"Sin dato\" se puede abrir y cambiar a Tarjeta o Efectivo.", "- Categorías: la app trae una lista inicial (Alimentación, Servicios, Casa, Ocio, Café, Salud, Moto, Camioneta, Regalos, Impuestos, Viajes, Ropa, Educación, Otros, entre otras). Se pueden crear categorías nuevas con el botón \"Nueva\" eligiendo nombre e ícono de un menú.", "- Ingresos: en vez de categoría se elige un \"origen\" (por ejemplo Salario, Otros ingresos). El botón \"Otro\" crea un origen nuevo. Los orígenes todavía no se pueden editar ni borrar.", "", "=== MOVIMIENTOS ===", "Lista de todo lo cargado. Se puede filtrar por categoría, tipo, medio y período. Al tocar un movimiento se edita o se borra. Para borrar un gasto hay que hacerlo desde acá. Borrar un gasto tuyo no borra las líneas de un resumen de tarjeta ya cargado.", "", "=== RESUMEN ===", "- Muestra, para el mes o el año elegido: Gastos, Ingresos, Ingresos menos gastos y Ahorro.", "- Separa lo pagado con Tarjeta, lo pagado en Efectivo y lo \"Sin definir\" (gastos importados sin medio que no se encontraron en ningún resumen). Al tocar cada ficha se abre el detalle.", "- Muestra el desglose por categoría.", "- Regla de fechas: cada consumo de tarjeta cuenta en la fecha de compra que figura en el resumen, no en la fecha de vencimiento de la tarjeta.", "- Cuotas: la cuota 1 cuenta en el día de la compra, la cuota 2 un mes después, y así sucesivamente, respetando el día de la compra.", "- Los consumos del resumen que ningún gasto cargado explica aparecen en la categoría \"Tarjeta sin categorizar\".", "- Los renglones de impuestos del resumen (IVA, percepciones DB.RG/CR.RG, devoluciones de impuestos y similares) se suman solos como gasto en la categoría \"Impuestos tarjeta\". Esa categoría es de la app: se le puede cambiar el ícono pero no el nombre, y no se puede borrar. Es distinta de la categoría \"Impuestos\" común.", "- Los importes en dólares se muestran aparte, nunca mezclados con los pesos.", "- Cuando hay un resumen cargado, el total de tarjeta sale del resumen. Los gastos cargados a mano se usan para explicar y categorizar cada renglón.", "", "=== TARJETA (RESUMEN EN PDF) ===", "- \"Cargar resumen\" lee un PDF. Formatos que reconoce: VISA Supervielle, VISA Banco Nación y Mastercard Banco Nación. El PDF se guarda solo en el celular y no se sube a ningún lado. Dentro de cada resumen, el botón \"Ver el PDF del resumen\" lo abre en la app (con los botones + y − se agranda) para aclarar dudas sobre un gasto; si el PDF tiene contraseña, la app la vuelve a pedir. Los resúmenes cargados antes de que existiera esta función no tienen PDF guardado: para verlo hay que volver a cargarlos. Si el PDF tiene contraseña, la app la pide y no la guarda.", "- Cada resumen se identifica por tarjeta y fecha de cierre (por ejemplo \"VISA BNA · 19/11\"). Se pueden cargar varios resúmenes del mismo período de distintas tarjetas. Si se carga de nuevo el mismo resumen, reemplaza al anterior. Limitación: dos tarjetas del mismo banco con el mismo cierre se pisarían.", "- La app extrae cierre, vencimiento, saldo, próximos cierre y vencimiento, las cuotas a vencer y los renglones de consumo.", "- Cruce automático: para cada renglón busca un gasto cargado a mano con el mismo importe (con tolerancia de 1 peso o 0,3 por ciento), o la suma de 2 o 3 gastos, siempre en la misma moneda y con fecha a no más de unos 10 días del renglón. Solo considera gastos que no son Efectivo y que no estén ya vinculados a otro renglón. Primero prueba coincidencia con un solo gasto: si existe un gasto del mismo importe, el renglón queda explicado con ese y no mira las sumas. Un mismo gasto no puede explicar dos renglones.", "- Un renglón cruzado queda \"explicado\" y muestra la nota del gasto, o las notas unidas con \"+\" si son varios (si un gasto no tiene nota, muestra su categoría).", "- Los renglones sin cruce quedan en \"Sin explicar\". Al tocarlos se puede cargar el gasto que falta con su nota y categoría, o corregir un cruce.", "- Orden de la pantalla de un resumen: datos del resumen (con el botón de ver el PDF), aviso de dólares si corresponde, \"En cuotas\", \"Gastos sin cuotas\", una lista de gastos cargados con tarjeta que no se encontraron en el resumen del período y, al final, \"Cuotas a vencer\" (lo ya financiado para los meses siguientes). Los gastos sin cuotas se muestran juntos, explicados y sin explicar, ordenados por fecha: los explicados llevan un tilde verde con la nota y los sin explicar un cartel naranja \"sin explicar\" en ese mismo lugar. Las cuotas no llevan cartel naranja.", "- Se puede ver por resumen o por período (mes), usando la fecha efectiva de cada consumo.", "- Borrar un resumen: dentro de un resumen, al final de la pantalla, está el botón \"Borrar este resumen\". Sirve si el usuario cargó un PDF equivocado. Borra las líneas, las cuotas y las fechas de ese resumen. Los gastos cargados a mano se conservan. Si algunos fueron creados tocando renglones de ese resumen, la app ofrece borrarlos también (viene sin tildar). Al borrar un resumen, el Resumen general deja de contar sus consumos. Se puede volver a cargar el PDF después.", "- Ejemplo típico de duplicación: si en una misma compra hay un gasto cargado entero y otros dos cargados por separado que suman lo mismo, el cruce usa el entero y deja los otros dos sueltos. La solución es borrar el entero desde Movimientos.", "", "=== DÓLARES E IMPUESTO DEL 30 % ===", "- Cuando el resumen tiene compras en dólares, el banco cobra por defecto un impuesto del 30 % de la compra, en pesos (aparece como renglón \"DB.RG 5617 30%\"). Si el usuario paga los dólares antes del vencimiento, el banco se lo devuelve en un resumen posterior (renglón \"DEV.IMP. RG 5617\"). Si no los paga a tiempo, la deuda en dólares se pasa a pesos al tipo de cambio del banco y el impuesto queda cobrado. La app lo trata así:", "- En la pestaña Tarjeta, si el resumen tiene deuda en dólares, aparece un aviso naranja con el monto en dólares, la fecha límite, cuántos días faltan y el impuesto en juego. El botón \"Ya los pagué\" marca que ya los pagó.", "- En la pestaña Resumen aparece un cartel naranja cuando faltan 7 días o menos para ese vencimiento, salvo que el usuario haya marcado \"Ya los pagué\". Tocarlo lleva al resumen. La app no puede mandar notificaciones con el celular cerrado: el cartel se ve al abrirla.", "- El impuesto cobrado cuenta como gasto en el mes en que se cobra, en la categoría \"Impuestos tarjeta\". Cada renglón del impuesto indica su estado: se devuelve si paga antes del vencimiento; devolución a confirmar con el próximo resumen; ya devuelto (la app lo relaciona con la devolución por el importe base que figura entre paréntesis); o \"impuesto no recuperado\" cuando ya hay un resumen posterior de la misma tarjeta sin esa devolución. La devolución, cuando llega, resta en el mes en que figura.", "", "=== PRESUPUESTOS ===", "Permite fijar un tope mensual por categoría (en pesos). Muestra lo gastado en el mes y una barra de avance, y la app avisa si se supera. Vacío significa sin tope. El botón \"Administrar categorías\" permite editar el nombre y el ícono de una categoría (los movimientos y el tope la siguen al renombrar), crear nuevas y borrarlas. Si se borra una categoría con movimientos, la app avisa cuántos son y obliga a elegir otra categoría a la que pasarlos; el tope de la categoría borrada se descarta.", "", "=== COPIA DE SEGURIDAD ===", "- Los datos viven solo en el celular. Si se borran los datos de la app o se cambia de celular, se pierden si no hay copia.", "- \"Guardar copia\" descarga un archivo (gastos-copia-AAAA-MM-DD.json). Después conviene pasarlo a un lugar seguro como Drive. La copia no incluye los PDF de los resúmenes: si se cambia de celular hay que volver a cargarlos. La pantalla muestra la fecha de la última copia.", "- \"Restaurar copia o importar historial\" carga un archivo de copia o un historial de otra aplicación. Al restaurar una copia se reemplazan los datos actuales y la app pide confirmación antes.", "", "=== LÍMITES CONOCIDOS ===", "- Solo lee resúmenes VISA Supervielle, VISA Banco Nación y Mastercard Banco Nación. Otros bancos no se reconocen.", "- En el resumen de Mastercard Banco Nación hay una sola columna de importe y se interpreta como pesos.", "- No hay sincronización entre celulares.", "- Los orígenes de ingreso no se pueden editar ni borrar.", "- La app no da asesoramiento financiero: solo organiza y muestra los datos cargados.", "", "=== CÓMO RESPONDER ===", "Respuestas cortas, con pasos numerados cuando el usuario pregunta cómo hacer algo. Si la pregunta es sobre un caso de sus datos, pedile solo lo mínimo que necesites (por ejemplo qué ve en Movimientos) y explicá la regla que aplica. Si el usuario pregunta algo que depende de algo que no sabés, aclaralo."];
 function promptText(){return PROMPT_LINES.join('\n').replace('{VER}',VER)}
 function copyText(t,ok){
   function fb(){var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(a);a.focus();a.select();var r=false;try{r=document.execCommand('copy')}catch(e){}document.body.removeChild(a);ok(r)}
@@ -764,6 +844,12 @@ document.addEventListener('click',function(e){
     case 'new':openSheet();break;
     case 'close':closeSheet();break;
     case 'info':openInfo();break;
+    case 'pdfview':openPdfView(el.dataset.v);break;
+    case 'pdfclose':closePdfv();break;
+    case 'pvplus':pvZoom=Math.min(3,pvZoom+0.5);pvApply();break;
+    case 'pvminus':pvZoom=Math.max(1,pvZoom-0.5);pvApply();break;
+    case 'usdok':S.usdok=S.usdok||{};if(S.usdok[el.dataset.v])delete S.usdok[el.dataset.v];else S.usdok[el.dataset.v]=1;save();render();break;
+    case 'gotar':V.tper=false;V.stid=el.dataset.v;V.tab='tar';pushTab();render();$('#main').scrollTop=0;break;
     case 'stdel':stDel(el.dataset.v);break;
     case 'copyprompt':copyText(promptText(),function(ok){if(ok)toast('Copiado. Pegalo en Claude');else dialog('No pude copiar el texto. Probá de nuevo.')});break;
     case 'cats':openCats();break;
@@ -820,6 +906,7 @@ $('#spv').textContent='versión '+VER;setTimeout(function(){var sp=$('#splash');
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='dinp'){e.preventDefault();$('#dyes').click()}});
 window.addEventListener('popstate',function(e){
   if($('#dlg').classList.contains('show')){$('#dlg').classList.remove('show')}
+  if($('#pdfv').classList.contains('show')){closePdfv(true);return}
   if($('#info').classList.contains('show')){closeInfo(true);return}
   if($('#cats').classList.contains('show')){closeCats(true);return}
   if($('#sheet').classList.contains('show')){closeSheet(true);return}
@@ -829,7 +916,7 @@ window.addEventListener('popstate',function(e){
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 window.__gastos={S:function(){return S},V:V,render:render,parseAmt:parseAmt,loadStatement:loadStatement,matchRows:matchRows,ledger:ledger,matchAll:matchAll};
-render();
+render();pdfKeys();
 })();
 </script>
 </body>
