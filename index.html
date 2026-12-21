@@ -73,7 +73,14 @@ input[type=text],input[type=date],input[type=search]{width:100%;padding:11px 12p
 .lbl{margin:8px 0 4px;color:var(--mu);font-size:13px}
 .sh-foot{padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);background:var(--bg)}
 #dlg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:40;padding:24px}
+#splash{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#2f6fb5,#1f4f87);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:spOut .4s ease 2s forwards}
+#splash .sp-i{width:84px;height:84px;border-radius:50%;background:#6cb4ee;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;margin-bottom:16px}
+#splash .sp-n{font-size:30px;font-weight:700}
+#splash .sp-v{margin-top:8px;font-size:14px;opacity:.85}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
 #dlg.show{display:flex}
+#dlg .dt{font-size:13px;font-weight:700;color:var(--p);margin-bottom:8px;letter-spacing:.3px}
+#dlg input{width:100%}
 #dlg div.box{background:#fff;border-radius:16px;padding:20px;max-width:380px;width:100%}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;background:#22313f;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:50;display:none;max-width:90%}
 .st{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
@@ -85,6 +92,7 @@ input[type=text],input[type=date],input[type=search]{width:100%;padding:11px 12p
 </style>
 </head>
 <body>
+<div id="splash"><div class="sp-i">$</div><div class="sp-n">Gastos</div><div class="sp-v" id="spv"></div></div>
 <div id="top"><h1 id="title">Gastos</h1></div>
 <div id="main"></div>
 <button id="fab" data-a="new" aria-label="Añadir">+</button>
@@ -97,7 +105,7 @@ input[type=text],input[type=date],input[type=search]{width:100%;padding:11px 12p
 </div>
 <div id="ov"></div>
 <div id="sheet"></div>
-<div id="dlg"><div class="box"><div id="dmsg"></div><button class="btn" style="margin:14px 0 0" data-a="dok">Entendido</button></div></div>
+<div id="dlg"><div class="box"><div class="dt">Gastos</div><div id="dmsg"></div><div id="dinpw"></div><div style="display:flex;gap:10px;margin-top:14px"><button class="btn sec" id="dno" data-a="dno" style="margin:0">Cancelar</button><button class="btn" id="dyes" data-a="dyes" style="margin:0">Aceptar</button></div></div></div>
 <div id="toast"></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
 <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
@@ -115,7 +123,8 @@ var DEFCATS=[
  {n:'Regalos',ic:'🎁'},{n:'Impuestos',ic:'🏛️'},{n:'Viajes',ic:'✈️'},{n:'Ropa',ic:'👕'},
  {n:'Educación',ic:'🎓'},{n:'Otros',ic:'⋯'}
 ];
-var MEDIOS={visa:'VISA',mp:'Mercado Pago / efectivo',otra:'Otra tarjeta',nd:'Sin dato'};
+var VER=6;
+var MEDIOS={visa:'VISA',mp:'Efectivo',otra:'Otra tarjeta',nd:'Sin dato'};
 var TIPOS={gasto:'Gasto',ingreso:'Ingreso',ahorro:'Ahorro'};
 
 function defState(){return {ver:1,cats:DEFCATS.map(function(c){return {n:c.n,ic:c.ic}}),inc:['Salario','Otros ingresos'],tx:[],budgets:{},lastBackup:null,lastMedio:'visa',stm:[]}}
@@ -145,7 +154,16 @@ function parseAmt(v){
 }
 function catIcon(n){if(n==='Tarjeta sin categorizar')return '❔';for(var i=0;i<S.cats.length;i++)if(S.cats[i].n===n)return S.cats[i].ic;return n==='Ahorro'?'🐷':'💰'}
 function toast(m){var t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.display='none'},2600)}
-function dialog(html){$('#dmsg').innerHTML=html;$('#dlg').classList.add('show')}
+var dcb=null;
+function dlgShow(html,o){
+  $('#dmsg').innerHTML=html;
+  $('#dinpw').innerHTML=o.input?'<input id="dinp" type="text" placeholder="'+esc(o.input)+'" style="margin-top:10px">':'';
+  $('#dno').style.display=o.cancel?'':'none';$('#dyes').textContent=o.ok||'Entendido';
+  dcb=o.cb||null;$('#dlg').classList.add('show');
+  if(o.input)setTimeout(function(){var i=$('#dinp');if(i)i.focus()},60);
+}
+function dialog(html){dlgShow(html,{})}
+function ask(html,cb,o){o=o||{};dlgShow(html,{cancel:true,ok:o.ok||'Aceptar',input:o.input,cb:cb})}
 
 /* ---------- estado de vista ---------- */
 var now=new Date();
@@ -196,7 +214,7 @@ function rRes(){
    '<div class="card"><div class="mu">Ingresos − gastos</div><div class="big">'+money(i-g)+'</div></div>'+
    '<div class="card"><div class="mu">Ahorro</div><div class="big">'+money(a)+'</div></div>'+
    '<div class="card" data-a="vtar"><div class="mu">💳 Tarjeta ›</div><div class="big">'+money(via.tarjeta)+'</div></div>'+
-   '<div class="card" data-a="vmp"><div class="mu">📱 Mercado Pago / efectivo ›</div><div class="big">'+money(via.mp)+'</div></div>'+
+   '<div class="card" data-a="vmp"><div class="mu">📱 Efectivo ›</div><div class="big">'+money(via.mp)+'</div></div>'+
    (via.sd>0?'<div class="card" data-a="vsd" style="grid-column:1/3"><div class="mu">❓ Sin definir (importados sin medio de pago) ›</div><div class="big">'+money(via.sd)+'</div></div>':'')+
    '</div>';
   if(gusd>0)h+='<div class="mu" style="margin:0 4px 10px">Además, gastos en dólares: '+money(gusd,'USD')+' (no incluidos arriba)</div>';
@@ -255,7 +273,8 @@ function rCop(){
   '<div class="mu" style="margin:0 4px 10px">Los datos viven solo en este celular. Guardá una copia seguido y mandala a tu Drive.</div>'+
   '<button class="btn" data-a="share">Guardar copia (Compartir → Drive)</button>'+
   '<button class="btn sec" data-a="download">Descargar archivo de copia</button>'+
-  '<button class="btn sec" data-a="import">Restaurar copia o importar historial</button>';
+  '<button class="btn sec" data-a="import">Restaurar copia o importar historial</button>'+
+  '<div class="mu" style="margin:14px 4px">Gastos · versión '+VER+'</div>';
 }
 
 
@@ -519,13 +538,15 @@ function importFile(file){
         var ids={};S.tx.forEach(function(t){ids[t.id]=1});
         var nuevos=d.tx.filter(function(t){return !ids[t.id]});
         if(!nuevos.length){dialog('Esos movimientos ya estaban cargados. No se agregó nada.');return}
-        if(!confirm('Se van a sumar '+nuevos.length+' movimientos a los '+S.tx.length+' que ya tenés. No se borra nada. ¿Seguir?'))return;
-        nuevos.forEach(function(t){S.tx.push(t)});
-        (d.inc||[]).forEach(function(c){if(S.inc.indexOf(c)<0)S.inc.push(c)});
-        save();render();toast(nuevos.length+' movimientos importados');return;
+        ask('Se van a sumar '+nuevos.length+' movimientos a los '+S.tx.length+' que ya tenés. No se borra nada. ¿Seguir?',function(){
+          nuevos.forEach(function(t){S.tx.push(t)});
+          (d.inc||[]).forEach(function(c){if(S.inc.indexOf(c)<0)S.inc.push(c)});
+          save();render();toast(nuevos.length+' movimientos importados');
+        },{ok:'Importar'});return;
       }
-      if(!confirm('Esto reemplaza los datos actuales ('+S.tx.length+' movimientos) por los de la copia ('+d.tx.length+'). ¿Seguir?'))return;
-      var s=defState();for(var k in d)s[k]=d[k];S=s;save();render();toast('Copia restaurada');
+      ask('Esto reemplaza los datos actuales ('+S.tx.length+' movimientos) por los de la copia ('+d.tx.length+'). ¿Seguir?',function(){
+        var s=defState();for(var k in d)s[k]=d[k];S=s;save();render();toast('Copia restaurada');
+      },{ok:'Restaurar'});
     }catch(e){dialog('El archivo no parece una copia de Gastos.')}
   };
   r.readAsText(file);
@@ -554,17 +575,18 @@ document.addEventListener('click',function(e){
     case 'scat':sync();F.cat=v;drawSheet();break;
     case 'smedio':sync();F.medio=v;drawSheet();break;
     case 'sfecha':sync();F.fecha=v;drawSheet();break;
-    case 'newcat':sync();var n=prompt('Nombre de la nueva categoría');if(n&&n.trim()){n=n.trim();if(!S.cats.some(function(c){return c.n.toLowerCase()===n.toLowerCase()})){S.cats.push({n:n,ic:'🏷️'});save()}F.cat=n}drawSheet();break;
-    case 'newinc':sync();var m=prompt('Origen del ingreso (ej.: Salario, alquiler…)');if(m&&m.trim()){m=m.trim();if(S.inc.indexOf(m)<0){S.inc.push(m);save()}F.cat=m}drawSheet();break;
+    case 'newcat':sync();ask('Nombre de la nueva categoría',function(n){if(n&&n.trim()){n=n.trim();if(!S.cats.some(function(c){return c.n.toLowerCase()===n.toLowerCase()})){S.cats.push({n:n,ic:'🏷️'});save()}F.cat=n}drawSheet()},{input:'Ej.: Mascotas',ok:'Crear'});break;
+    case 'newinc':sync();ask('Origen del ingreso (ej.: Salario, alquiler…)',function(m){if(m&&m.trim()){m=m.trim();if(S.inc.indexOf(m)<0){S.inc.push(m);save()}F.cat=m}drawSheet()},{input:'Ej.: Salario',ok:'Crear'});break;
     case 'save':saveTx();break;
-    case 'delete':if(confirm('¿Eliminar este movimiento?')){S.tx=S.tx.filter(function(x){return x.id!==F.id});save();closeSheet();render();toast('Eliminado')}break;
+    case 'delete':ask('¿Eliminar este movimiento?',function(){S.tx=S.tx.filter(function(x){return x.id!==F.id});save();closeSheet();render();toast('Eliminado')},{ok:'Eliminar'});break;
     case 'share':share();break;
     case 'download':download();break;
     case 'import':$('#file').click();break;
     case 'pickpdf':$('#pdf').click();break;
     case 'stsel':V.stid=v;render();break;
     case 'strow':openRow(el.dataset.k,el.dataset.s);break;
-    case 'dok':$('#dlg').classList.remove('show');break;
+    case 'dyes':var iv=$('#dinp'),v2=iv?iv.value:true,f2=dcb;dcb=null;$('#dlg').classList.remove('show');if(f2)f2(v2);break;
+    case 'dno':dcb=null;$('#dlg').classList.remove('show');break;
   }
 });
 document.addEventListener('input',function(e){
@@ -582,6 +604,8 @@ document.addEventListener('change',function(e){
 });
 $('#ov').addEventListener('click',function(){closeSheet()});
 history.replaceState({t:V.tab},'');
+$('#spv').textContent='versión '+VER;setTimeout(function(){var sp=$('#splash');if(sp)sp.remove()},2600);
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='dinp'){e.preventDefault();$('#dyes').click()}});
 window.addEventListener('popstate',function(e){
   if($('#sheet').classList.contains('show')){closeSheet(true);return}
   var st=e.state;if(st&&st.t&&st.t!==V.tab){V.tab=st.t;render();$('#main').scrollTop=0}
