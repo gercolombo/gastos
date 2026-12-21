@@ -123,7 +123,7 @@ var DEFCATS=[
  {n:'Regalos',ic:'🎁'},{n:'Impuestos',ic:'🏛️'},{n:'Viajes',ic:'✈️'},{n:'Ropa',ic:'👕'},
  {n:'Educación',ic:'🎓'},{n:'Otros',ic:'⋯'}
 ];
-var VER=6;
+var VER=7;
 var MEDIOS={visa:'VISA',mp:'Efectivo',otra:'Otra tarjeta',nd:'Sin dato'};
 var TIPOS={gasto:'Gasto',ingreso:'Ingreso',ahorro:'Ahorro'};
 
@@ -270,9 +270,8 @@ function rPre(){
 function rCop(){
   var lb=S.lastBackup?new Date(S.lastBackup).toLocaleString('es-AR'):'nunca';
   return '<div class="card"><div class="mu">Movimientos guardados en este celular</div><div class="big">'+S.tx.length+'</div><div class="mu" style="margin-top:6px">Última copia: '+lb+'</div></div>'+
-  '<div class="mu" style="margin:0 4px 10px">Los datos viven solo en este celular. Guardá una copia seguido y mandala a tu Drive.</div>'+
-  '<button class="btn" data-a="share">Guardar copia (Compartir → Drive)</button>'+
-  '<button class="btn sec" data-a="download">Descargar archivo de copia</button>'+
+  '<div class="mu" style="margin:0 4px 10px">Los datos viven solo en este celular. Guardá una copia seguido: se descarga como archivo y después la pasás a tu Drive.</div>'+
+  '<button class="btn" data-a="download">Guardar copia</button>'+
   '<button class="btn sec" data-a="import">Restaurar copia o importar historial</button>'+
   '<div class="mu" style="margin:14px 4px">Gastos · versión '+VER+'</div>';
 }
@@ -517,17 +516,6 @@ function download(){
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
   markBackup();toast('Archivo descargado. Subilo a tu Drive.');
 }
-function share(){
-  var b=backupFile();
-  try{
-    var f=new File([b.data],b.name,{type:'text/plain'});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){
-      navigator.share({files:[f],title:'Copia de Gastos'}).then(markBackup).catch(function(e){if(!e||e.name!=='AbortError')download()});
-      return;
-    }
-  }catch(e){}
-  download();
-}
 function importFile(file){
   var r=new FileReader();
   r.onload=function(){
@@ -579,7 +567,6 @@ document.addEventListener('click',function(e){
     case 'newinc':sync();ask('Origen del ingreso (ej.: Salario, alquiler…)',function(m){if(m&&m.trim()){m=m.trim();if(S.inc.indexOf(m)<0){S.inc.push(m);save()}F.cat=m}drawSheet()},{input:'Ej.: Salario',ok:'Crear'});break;
     case 'save':saveTx();break;
     case 'delete':ask('¿Eliminar este movimiento?',function(){S.tx=S.tx.filter(function(x){return x.id!==F.id});save();closeSheet();render();toast('Eliminado')},{ok:'Eliminar'});break;
-    case 'share':share();break;
     case 'download':download();break;
     case 'import':$('#file').click();break;
     case 'pickpdf':$('#pdf').click();break;
