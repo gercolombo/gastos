@@ -150,7 +150,7 @@ var DEFCATS=[
  {n:'Regalos',ic:'🎁'},{n:'Impuestos',ic:'🏛️'},{n:'Viajes',ic:'✈️'},{n:'Ropa',ic:'👕'},
  {n:'Educación',ic:'🎓'},{n:'Otros',ic:'⋯'}
 ];
-var VER=13;
+var VER=14;
 var MEDIOS={visa:'Tarjeta',mp:'Efectivo',nd:'Sin dato'};
 var TIPOS={gasto:'Gasto',ingreso:'Ingreso',ahorro:'Ahorro'};
 
@@ -769,8 +769,8 @@ function sync(){if(!F||!$('#fMonto'))return;F.monto=$('#fMonto').value;F.nota=$(
 function drawSheet(){
   var g=F.tipo==='gasto',i=F.tipo==='ingreso',h='';
   h+='<div class="sh-head"><button class="x" data-a="close">✕</button><div class="tabs">'+['gasto','ingreso','ahorro'].map(function(t){return '<button class="'+(F.tipo===t?'on':'')+'" data-a="stipo" data-v="'+t+'">'+TIPOS[t].toUpperCase()+'S</button>'}).join('')+'</div></div>';
-  h+='<div class="sh-body"><div class="amt"><input id="fMonto" type="text" inputmode="decimal" placeholder="0" autocomplete="off" value="'+esc(F.monto)+'"><button class="chip on" data-a="smon" style="margin:0">'+F.mon+'</button></div>';
-  h+='<div class="lbl">Nota (qué fue)</div><input type="text" id="fNota" placeholder="Ej.: Súper, luz, regalo…" value="'+esc(F.nota)+'" autocomplete="off">';
+  h+='<div class="sh-body"><div class="amt"><input id="fMonto" type="text" inputmode="decimal" enterkeyhint="next" placeholder="0" autocomplete="off" value="'+esc(F.monto)+'"><button class="chip on" data-a="smon" style="margin:0">'+F.mon+'</button></div>';
+  h+='<div class="lbl">Nota (qué fue)</div><input type="text" id="fNota" enterkeyhint="done" placeholder="Ej.: Súper, luz, regalo…" value="'+esc(F.nota)+'" autocomplete="off">';
   if(g){
     h+='<div class="lbl">Categoría</div><div class="cats">'+S.cats.map(function(c){return '<button data-a="scat" data-v="'+esc(c.n)+'" class="'+(F.cat===c.n?'on':'')+'"><div class="ic">'+c.ic+'</div>'+esc(c.n)+'</button>'}).join('')+'<button data-a="newcat"><div class="ic">＋</div>Nueva</button></div>';
     h+='<div class="lbl">Medio de pago</div><div>'+Object.keys(MEDIOS).filter(function(k){return k!=='nd'||F.medio==='nd'}).map(function(k){return '<button class="chip '+(F.medio===k?'on':'')+'" data-a="smedio" data-v="'+k+'">'+MEDIOS[k]+'</button>'}).join('')+'</div>';
@@ -903,7 +903,12 @@ document.addEventListener('change',function(e){
 $('#ov').addEventListener('click',function(){closeSheet()});
 history.replaceState({t:V.tab},'');
 $('#spv').textContent='versión '+VER;setTimeout(function(){var sp=$('#splash');if(sp)sp.remove()},2600);
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='dinp'){e.preventDefault();$('#dyes').click()}});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter')return;var id=e.target.id;
+  if(id==='dinp'||id==='cname'){e.preventDefault();$('#dyes').click()}
+  else if(id==='fMonto'&&$('#fNota')){e.preventDefault();$('#fNota').focus()}
+  else if(id==='fNota'&&F){e.preventDefault();e.target.blur();saveTx()}
+});
 window.addEventListener('popstate',function(e){
   if($('#dlg').classList.contains('show')){$('#dlg').classList.remove('show')}
   if($('#pdfv').classList.contains('show')){closePdfv(true);return}
